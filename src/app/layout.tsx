@@ -6,7 +6,7 @@ import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ThemedToaster } from "@/components/themed-toaster";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_LOGO, BRAND_NAME, brandColorCss } from "@/lib/brand";
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
@@ -39,7 +39,7 @@ const metadata: Metadata = {
     follow: false,
   },
   icons: {
-    icon: [{ url: "/icon" }],
+    icon: [{ url: BRAND_LOGO ?? "/icon" }],
   },
   formatDetection: {
     email: false,
@@ -114,6 +114,12 @@ export default async function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }}
         />
+        {brandColorCss() && (
+          <style
+            id="brand-color"
+            dangerouslySetInnerHTML={{ __html: brandColorCss() }}
+          />
+        )}
       </head>
       <body className="min-h-full bg-background text-foreground font-sans">
         <NextIntlClientProvider messages={messages} locale={locale}>
