@@ -544,6 +544,27 @@ export async function POST(request: Request) {
       }
     }
 
+    // Step 3 (optional): point this WABA's webhook at this deployment.
+    // Set WHATSAPP_WEBHOOK_OVERRIDE_URL when several CRM deployments share
+    // one Meta app. Runs after the row is saved because Meta immediately
+    // calls the URL to check the verify token against that row.
+    let webhookOverrideError: string | null = null
+    const overrideUrl = process.env.WHATSAPP_WEBHOOK_OVERRIDE_URL?.trim()
+    if (overrideUrl && waba_id && encryptedVerifyToken) {
+      try {
+        await subscribeWabaToApp({
+          wabaId: waba_id,
+          accessToken: access_token,
+          overrideCallbackUri: overrideUrl,
+          verifyToken: decrypt(encryptedVerifyToken),
+        })
+      } catch (err) {
+        const explained = explainMetaError(err, 'subscribe_waba', metaCtx)
+        webhookOverrideError = explained.summary
+        console.error('[whatsapp/config POST] webhook override failed:', explained.metaMessage)
+      }
+    }
+
     if (registrationError) {
       // Save succeeded but the number isn't actually live. Return
       // 200 with a structured error so the UI can show the specific
@@ -568,6 +589,7 @@ export async function POST(request: Request) {
       // Meta test number). The UI shows the "Not registered" banner
       // rather than claiming the number is fully live.
       registration_skipped: registrationSkipped,
+      ...(webhookOverrideError ? { webhook_override_error: webhookOverrideError } : {}),
       phone_info: phoneInfo,
     })
   } catch (error) {
