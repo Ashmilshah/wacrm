@@ -257,6 +257,13 @@ export async function registerPhoneNumber(
 export interface SubscribeWabaToAppArgs {
   wabaId: string
   accessToken: string
+  /**
+   * Optional per-WABA webhook override. When set, Meta sends this WABA's
+   * events to this URL instead of the app-level callback, so one Meta app
+   * can serve several separately deployed CRMs. Requires verifyToken.
+   */
+  overrideCallbackUri?: string
+  verifyToken?: string
 }
 
 /**
@@ -266,12 +273,19 @@ export interface SubscribeWabaToAppArgs {
 export async function subscribeWabaToApp(
   args: SubscribeWabaToAppArgs
 ): Promise<void> {
-  const { wabaId, accessToken } = args
+  const { wabaId, accessToken, overrideCallbackUri, verifyToken } = args
   const url = `${META_API_BASE}/${wabaId}/subscribed_apps`
-  const response = await fetch(url, {
+  const init: RequestInit = {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}` },
-  })
+  }
+  if (overrideCallbackUri && verifyToken) {
+    init.body = new URLSearchParams({
+      override_callback_uri: overrideCallbackUri,
+      verify_token: verifyToken,
+    })
+  }
+  const response = await fetch(url, init)
   if (!response.ok) {
     await throwMetaError(response, `Meta API error: ${response.status}`)
   }
