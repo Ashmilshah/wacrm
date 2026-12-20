@@ -1315,10 +1315,13 @@
           "tag_presence": "태그 존재 여부",
           "contact_field": "연락처 필드",
           "message_content": "메시지 내용",
-          "time_of_day": "시간대"
+          "time_of_day": "시간대",
+          "lead_quiet": "고객 응답 없음"
         },
         "operandLabel": "피연산자",
         "placeholderTime": "HH:mm-HH:mm",
+        "placeholderQuietHours": "시간, 예: 3",
+        "leadQuietHint": "마지막 메시지를 우리가 보냈고, 고객이 이 시간 이상 답하지 않았으며, 대화가 닫히지 않았고, 성사·실패한 거래가 없으면 예입니다. 대기 단계 뒤에 두어 후속 메시지를 보내세요.",
         "timezoneLabel": "시간대",
         "placeholderContact": "이름 / 이메일 / 회사",
         "placeholderTag": "태그 id",
@@ -2708,6 +2711,7 @@
       "conditionOperandRequired": "조건 피연산자는 필수입니다",
       "conditionValueRequired": "조건 값은 필수입니다",
       "conditionTimezoneInvalid": "조건 시간대가 올바른 IANA 시간대가 아닙니다",
+      "conditionQuietHoursInvalid": "응답 없음 시간은 1에서 720 사이의 숫자여야 합니다",
       "webhookUrlRequired": "웹훅 URL은 필수입니다",
       "webhookUrlScheme": "웹훅 URL은 http 또는 https를 사용해야 합니다",
       "webhookUrlInvalid": "웹훅 URL이 올바른 URL이 아닙니다",

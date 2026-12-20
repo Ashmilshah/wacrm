@@ -1315,10 +1315,13 @@
           "tag_presence": "Tag presence",
           "contact_field": "Contact field",
           "message_content": "Message content",
-          "time_of_day": "Time of day"
+          "time_of_day": "Time of day",
+          "lead_quiet": "Lead has gone quiet"
         },
         "operandLabel": "Operand",
         "placeholderTime": "HH:mm-HH:mm",
+        "placeholderQuietHours": "hours, e.g. 3",
+        "leadQuietHint": "Yes when we sent the last message, the customer hasn't replied for at least this many hours, the chat isn't closed and no deal is won or lost. Use it after a Wait step to send a follow-up.",
         "timezoneLabel": "Time zone",
         "placeholderContact": "name / email / company",
         "placeholderTag": "tag id",
@@ -2708,6 +2711,7 @@
       "conditionOperandRequired": "condition operand is required",
       "conditionValueRequired": "condition value is required",
       "conditionTimezoneInvalid": "condition time zone is not a valid IANA time zone",
+      "conditionQuietHoursInvalid": "quiet-for hours must be a number between 1 and 720",
       "webhookUrlRequired": "webhook URL is required",
       "webhookUrlScheme": "webhook URL must use http or https",
       "webhookUrlInvalid": "webhook URL is not a valid URL",

@@ -230,6 +230,15 @@ describe("validateStepsForActivation", () => {
       .toEqual([]);
     expect(condition({ subject: "time_of_day", operand: "18:00-09:00" })).toEqual([]);
   });
+
+  it("requires a 1-720 hour count on lead_quiet", () => {
+    expect(condition({ subject: "lead_quiet", operand: "" })).toEqual(["steps[0].operand"]);
+    expect(condition({ subject: "lead_quiet", operand: "soon" })).toEqual(["steps[0].operand"]);
+    expect(condition({ subject: "lead_quiet", operand: "0" })).toEqual(["steps[0].operand"]);
+    expect(condition({ subject: "lead_quiet", operand: "721" })).toEqual(["steps[0].operand"]);
+    expect(condition({ subject: "lead_quiet", operand: "3" })).toEqual([]);
+    expect(condition({ subject: "lead_quiet", operand: "20" })).toEqual([]);
+  });
 });
 
 describe("validateTriggerForActivation", () => {

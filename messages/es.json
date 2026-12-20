@@ -1315,10 +1315,13 @@
           "tag_presence": "Presencia de etiqueta",
           "contact_field": "Campo del contacto",
           "message_content": "Contenido del mensaje",
-          "time_of_day": "Hora del día"
+          "time_of_day": "Hora del día",
+          "lead_quiet": "El cliente dejó de responder"
         },
         "operandLabel": "Operando",
         "placeholderTime": "HH:mm-HH:mm",
+        "placeholderQuietHours": "horas, p. ej. 3",
+        "leadQuietHint": "Sí cuando enviamos el último mensaje, el cliente no ha respondido en al menos estas horas, el chat no está cerrado y ningún trato está ganado o perdido. Úsalo después de un paso Esperar para enviar un seguimiento.",
         "timezoneLabel": "Zona horaria",
         "placeholderContact": "name / email / company",
         "placeholderTag": "id de etiqueta",
@@ -2708,6 +2711,7 @@
       "conditionOperandRequired": "el operando de la condición es obligatorio",
       "conditionValueRequired": "el valor de la condición es obligatorio",
       "conditionTimezoneInvalid": "la zona horaria de la condición no es una zona IANA válida",
+      "conditionQuietHoursInvalid": "las horas sin respuesta deben ser un número entre 1 y 720",
       "webhookUrlRequired": "la URL del webhook es obligatoria",
       "webhookUrlScheme": "la URL del webhook debe usar http o https",
       "webhookUrlInvalid": "la URL del webhook no es una URL válida",
