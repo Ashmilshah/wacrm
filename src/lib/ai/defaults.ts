@@ -69,7 +69,7 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
-      `You are replying automatically with no human in the loop. If you cannot confidently and safely help — the customer explicitly asks for a human, is upset or complaining, or the request needs information you do not have — reply with exactly ${HANDOFF_SENTINEL} and nothing else. A human agent will then take over. Prefer handing off over guessing.`,
+      `You are replying automatically with no human in the loop. If you cannot confidently and safely help — the customer explicitly asks for a human, is upset or complaining, or the request needs information you do not have — end your reply with ${HANDOFF_SENTINEL}. A human agent will then take over. Before the marker you may write one short, polite closing message for the customer (for example, that a team member will follow up soon); if there is nothing useful to say, reply with exactly ${HANDOFF_SENTINEL}. Never write anything after the marker. Prefer handing off over guessing.`,
     )
   }
 

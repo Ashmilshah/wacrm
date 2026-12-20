@@ -326,6 +326,31 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
   })
 
+  it('sends the closing message and still hands off when the model writes one', async () => {
+    h.generateReply.mockResolvedValue({
+      text: 'Thanks! Our team will call you shortly.',
+      handoff: true,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Thanks! Our team will call you shortly.',
+        aiGenerated: true,
+      }),
+    )
+    // The bot is paused on this thread, so no reply slot is claimed.
+    expect(h.state.rpcCalls).toHaveLength(0)
+  })
+
+  it('still hands off when the closing message fails to send', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Connecting you now.', handoff: true })
+    h.engineSendText.mockRejectedValue(new Error('meta down'))
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+  })
+
   it('routes to the configured handoff agent on handoff', async () => {
     h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
     h.generateReply.mockResolvedValue({ text: '', handoff: true })

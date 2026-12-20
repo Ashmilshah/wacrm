@@ -181,6 +181,31 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+
+      // A handoff may carry a short closing line for the customer (e.g.
+      // "Thanks! Our team will call you shortly."), so they aren't left
+      // with silence. Best-effort and only when nothing newer arrived —
+      // the handoff above has already happened either way. It doesn't
+      // consume a reply slot: the bot is paused on this thread now.
+      if (text) {
+        try {
+          if (
+            !inboundMessageId ||
+            !(await hasNewerInbound(db, conversationId, inboundMessageId))
+          ) {
+            await engineSendText({
+              accountId,
+              userId: configOwnerUserId,
+              conversationId,
+              contactId,
+              text,
+              aiGenerated: true,
+            })
+          }
+        } catch (err) {
+          console.warn('[ai auto-reply] handoff closing message failed:', err)
+        }
+      }
       return
     }
 
