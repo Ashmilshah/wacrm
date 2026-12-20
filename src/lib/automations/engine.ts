@@ -26,6 +26,7 @@ import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
+import { isLeadQuiet, parseQuietHours } from './lead-quiet'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -1159,9 +1160,73 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
     }
     case 'time_of_day':
       return isWithinTimeWindow(cfg.operand, new Date(), cfg.timezone)
+    case 'lead_quiet':
+      return evaluateLeadQuiet(cfg, args)
     default:
       return false
   }
+}
+
+/**
+ * Gather the facts for a `lead_quiet` condition. Every read is scoped
+ * to the automation's account (the conversation through
+ * resolveConversationId, deals by account_id), so the service-role
+ * client can't be used as a cross-tenant oracle. Any lookup failure
+ * answers "not quiet": skipping a follow-up is the safe side.
+ */
+async function evaluateLeadQuiet(cfg: ConditionStepConfig, args: ExecuteArgs): Promise<boolean> {
+  const hours = parseQuietHours(cfg.operand)
+  if (hours === null || !args.contactId) return false
+  const db = supabaseAdmin()
+
+  let conversationId: string
+  try {
+    conversationId = await resolveConversationId(args)
+  } catch {
+    return false
+  }
+
+  const [conv, lastMsg, lastCustomer, closedDeals] = await Promise.all([
+    db
+      .from('conversations')
+      .select('status')
+      .eq('id', conversationId)
+      .eq('account_id', args.automation.account_id)
+      .maybeSingle(),
+    db
+      .from('messages')
+      .select('sender_type')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from('messages')
+      .select('created_at')
+      .eq('conversation_id', conversationId)
+      .eq('sender_type', 'customer')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from('deals')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', args.automation.account_id)
+      .eq('contact_id', args.contactId)
+      .in('status', ['won', 'lost']),
+  ])
+  if (conv.error || lastMsg.error || lastCustomer.error || closedDeals.error) return false
+
+  return isLeadQuiet(
+    {
+      conversationStatus: (conv.data as { status?: string } | null)?.status ?? null,
+      lastMessageSender: (lastMsg.data as { sender_type?: string } | null)?.sender_type ?? null,
+      lastCustomerMessageAt:
+        (lastCustomer.data as { created_at?: string } | null)?.created_at ?? null,
+      hasClosedDeal: (closedDeals.count ?? 0) > 0,
+    },
+    hours,
+  )
 }
 
 function waitMs(cfg: WaitStepConfig): number {

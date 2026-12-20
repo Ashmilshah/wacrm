@@ -2,6 +2,7 @@ import type { AutomationTriggerType } from '@/types'
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { getT } from '@/lib/i18n/translate'
 import { isValidTimeZone } from './time-of-day'
+import { parseQuietHours } from './lead-quiet'
 
 const t = getT('Validation.automations')
 
@@ -134,6 +135,9 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
         !nonEmpty(c.value)
       ) {
         issues.push({ path: `${path}.value`, message: t('conditionValueRequired') })
+      }
+      if (c.subject === 'lead_quiet' && nonEmpty(c.operand) && parseQuietHours(c.operand) === null) {
+        issues.push({ path: `${path}.operand`, message: t('conditionQuietHoursInvalid') })
       }
       if (c.subject === 'time_of_day' && c.timezone !== undefined && !isValidTimeZone(c.timezone)) {
         issues.push({ path: `${path}.timezone`, message: t('conditionTimezoneInvalid') })

@@ -608,7 +608,10 @@ export type ConditionSubject =
   | 'contact_field'
   | 'tag_presence'
   | 'message_content'
-  | 'time_of_day';
+  | 'time_of_day'
+  /** Customer has gone quiet: we spoke last and their last message is
+   *  at least `operand` hours old (see lib/automations/lead-quiet.ts). */
+  | 'lead_quiet';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;

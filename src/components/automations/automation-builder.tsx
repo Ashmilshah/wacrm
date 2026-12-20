@@ -1337,6 +1337,7 @@ function ConditionEditor({
           <option value="contact_field">{t("config.subjects.contact_field")}</option>
           <option value="message_content">{t("config.subjects.message_content")}</option>
           <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
+          <option value="lead_quiet">{t("config.subjects.lead_quiet")}</option>
         </select>
       </FieldBlock>
       {subject !== "message_content" && (
@@ -1345,6 +1346,8 @@ function ConditionEditor({
             placeholder={
               subject === "time_of_day"
                 ? t("config.placeholderTime")
+                : subject === "lead_quiet"
+                ? t("config.placeholderQuietHours")
                 : subject === "contact_field"
                 ? t("config.placeholderContact")
                 : subject === "tag_presence"
@@ -1356,6 +1359,9 @@ function ConditionEditor({
             className="bg-muted text-foreground"
           />
         </FieldBlock>
+      )}
+      {subject === "lead_quiet" && (
+        <p className="text-xs text-muted-foreground">{t("config.leadQuietHint")}</p>
       )}
       {subject === "time_of_day" && (
         <FieldBlock label={t("config.timezoneLabel")}>
@@ -1640,7 +1646,7 @@ function previewFor(
     }
     case "condition": {
       const subject = String(step.step_config.subject ?? "?")
-      const label = ["tag_presence", "contact_field", "message_content", "time_of_day"].includes(subject)
+      const label = ["tag_presence", "contact_field", "message_content", "time_of_day", "lead_quiet"].includes(subject)
         ? t(`config.subjects.${subject}`)
         : subject
       return t("preview.when", { subject: label })
