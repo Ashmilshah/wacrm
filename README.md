@@ -192,6 +192,9 @@ Key pages:
 - [Auth emails](./docs/auth-emails.md) — what Supabase must allow so
   confirmation and password-reset links come back to *your* domain
   instead of `localhost:3000`, and how `/auth/callback` handles them
+- [Scheduling Wait steps with Supabase Cron](./docs/scheduling-with-supabase-cron.md)
+  — run `/api/automations/cron` every few minutes from your database,
+  for follow-ups and other timed automations
 
 ## Stack
 
