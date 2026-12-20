@@ -4,6 +4,7 @@ import { aiContextMessageLimit } from './defaults'
 
 interface DbMessage {
   sender_type: 'customer' | 'agent' | 'bot'
+  content_type?: string
   content_text: string | null
 }
 
@@ -23,9 +24,9 @@ export async function buildConversationContext(
 ): Promise<ChatMessage[]> {
   const { data, error } = await db
     .from('messages')
-    .select('sender_type, content_text')
+    .select('sender_type, content_type, content_text')
     .eq('conversation_id', conversationId)
-    .eq('content_type', 'text')
+    .in('content_type', ['text', 'audio'])
     .order('created_at', { ascending: false })
     .limit(limit)
 
@@ -36,6 +37,10 @@ export async function buildConversationContext(
     .filter((m) => m.content_text && m.content_text.trim())
     .map((m) => ({
       role: m.sender_type === 'customer' ? 'user' : 'assistant',
-      content: m.content_text!.trim(),
+      // Voice notes carry their transcript (see dispatchInboundVoiceToAiReply).
+      content:
+        m.content_type === 'audio'
+          ? `(voice message) ${m.content_text!.trim()}`
+          : m.content_text!.trim(),
     }))
 }

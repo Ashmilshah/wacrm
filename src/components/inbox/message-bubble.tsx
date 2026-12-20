@@ -228,6 +228,12 @@ function MessageContent({
           ) : (
             <MediaUnavailable label={t("audio")} t={t} />
           )}
+          {/* Voice-note transcript, written by the AI auto-reply bot. */}
+          {message.content_text && (
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm italic opacity-80">
+              <LinkifyText text={message.content_text} isAgent={isAgent} />
+            </p>
+          )}
         </div>
       );
 
