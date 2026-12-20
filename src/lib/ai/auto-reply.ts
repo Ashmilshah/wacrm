@@ -11,7 +11,12 @@ import {
   engineSendText,
   loadAccountMetaCredentials,
 } from '@/lib/flows/meta-send'
-import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
+import {
+  downloadMedia,
+  getMediaUrl,
+  sendTypingIndicator,
+} from '@/lib/whatsapp/meta-api'
+import { canTranscribe, MAX_TRANSCRIBE_BYTES, transcribeAudio } from './transcribe'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 
 interface DispatchArgs {
@@ -248,6 +253,117 @@ export async function dispatchInboundToAiReply(
     })
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
+  }
+}
+
+/** Sent when a voice note can't be transcribed (provider without audio
+ *  support, download/transcription failure), so the customer isn't left
+ *  in silence. */
+export const VOICE_FALLBACK_TEXT =
+  "Thanks for your voice message! I couldn't play it here, so could you please type your question? I'll reply right away. 🙏"
+
+interface VoiceDispatchArgs extends DispatchArgs {
+  /** Meta media id of the voice note. */
+  mediaId: string
+  mimeType: string | null
+  /** Our `messages.id` for the inbound audio row — the transcript is
+   *  stored on it so the bot's context (and the inbox) can read it. */
+  messageRowId: string
+  /** The account's Meta token, to download the audio. */
+  accessToken: string
+}
+
+/**
+ * AI auto-reply for an inbound voice note. Transcribes it with the
+ * account's own AI key (see `transcribe.ts`), stores the transcript on
+ * the message row, then runs the normal text auto-reply. When it can't
+ * transcribe, it sends one polite "please type" message instead. Same
+ * eligibility gates as `dispatchInboundToAiReply`; never throws.
+ */
+export async function dispatchInboundVoiceToAiReply(
+  args: VoiceDispatchArgs,
+): Promise<void> {
+  const { accountId, conversationId, contactId, configOwnerUserId, inboundMessageId } = args
+  try {
+    const db = supabaseAdmin()
+    const config = await loadAiConfig(db, accountId)
+    if (!config || !config.autoReplyEnabled) return
+
+    const { data: conv } = await db
+      .from('conversations')
+      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+      .eq('id', conversationId)
+      .maybeSingle()
+    if (!conv || conv.assigned_agent_id || conv.ai_autoreply_disabled) return
+    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+
+    let transcript: string | null = null
+    if (canTranscribe(config)) {
+      try {
+        const info = await getMediaUrl({
+          mediaId: args.mediaId,
+          accessToken: args.accessToken,
+        })
+        if (info.fileSize === null || info.fileSize <= MAX_TRANSCRIBE_BYTES) {
+          const { buffer } = await downloadMedia({
+            downloadUrl: info.url,
+            accessToken: args.accessToken,
+          })
+          transcript = await transcribeAudio({
+            config,
+            audio: buffer,
+            mimeType: args.mimeType ?? info.mimeType,
+          })
+        }
+      } catch (err) {
+        console.warn('[ai auto-reply] voice note download failed:', err)
+      }
+    }
+
+    if (transcript) {
+      const { error: upErr } = await db
+        .from('messages')
+        .update({ content_text: transcript })
+        .eq('id', args.messageRowId)
+      if (!upErr) {
+        await dispatchInboundToAiReply(args)
+        return
+      }
+      console.warn('[ai auto-reply] storing transcript failed:', upErr)
+    }
+
+    // Couldn't transcribe — ask the customer to type, once, unless a
+    // message-level automation is set to answer instead (same stand-down
+    // rule as the text path) or a newer message already arrived.
+    const { data: autoResponders } = await db
+      .from('automations')
+      .select('id')
+      .eq('account_id', accountId)
+      .eq('is_active', true)
+      .in('trigger_type', ['new_message_received', 'keyword_match'])
+      .limit(1)
+    if (autoResponders && autoResponders.length > 0) return
+    if (
+      inboundMessageId &&
+      (await hasNewerInbound(db, conversationId, inboundMessageId))
+    ) {
+      return
+    }
+    const { data: claimed } = await db.rpc('claim_ai_reply_slot', {
+      conversation_id: conversationId,
+      max_replies: config.autoReplyMaxPerConversation,
+    })
+    if (claimed !== true) return
+    await engineSendText({
+      accountId,
+      userId: configOwnerUserId,
+      conversationId,
+      contactId,
+      text: VOICE_FALLBACK_TEXT,
+      aiGenerated: true,
+    })
+  } catch (err) {
+    console.error('[ai auto-reply] voice dispatch failed:', err)
   }
 }
 

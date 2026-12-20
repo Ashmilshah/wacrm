@@ -21,7 +21,10 @@ import {
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
-import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import {
+  dispatchInboundToAiReply,
+  dispatchInboundVoiceToAiReply,
+} from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import {
   applyBroadcastRecipientStatus,
@@ -941,6 +944,21 @@ async function processMessage(
       // Lets the bot show "typing…" (and mark the message read) while
       // the reply is generated.
       inboundMessageId: message.id,
+    })
+  } else if (!contentConsumed && contentType === 'audio' && message.audio?.id) {
+    // Voice note: transcribe with the account's AI key, then answer it
+    // like text (or politely ask the customer to type). Same contract —
+    // owns its gates + try/catch, never throws.
+    await dispatchInboundVoiceToAiReply({
+      accountId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      configOwnerUserId,
+      inboundMessageId: message.id,
+      mediaId: message.audio.id,
+      mimeType: message.audio.mime_type ?? null,
+      messageRowId: insertedRows[0].id,
+      accessToken,
     })
   }
 

@@ -31,6 +31,8 @@ vi.mock('@/lib/flows/meta-send', () => ({
 }))
 vi.mock('@/lib/whatsapp/meta-api', () => ({
   sendTypingIndicator: h.sendTypingIndicator,
+  getMediaUrl: vi.fn(),
+  downloadMedia: vi.fn(),
 }))
 vi.mock('./admin-client', () => ({
   supabaseAdmin: () => ({
@@ -86,7 +88,11 @@ vi.mock('./admin-client', () => ({
   }),
 }))
 
-import { dispatchInboundToAiReply } from './auto-reply'
+import {
+  dispatchInboundToAiReply,
+  dispatchInboundVoiceToAiReply,
+  VOICE_FALLBACK_TEXT,
+} from './auto-reply'
 
 const ARGS = {
   accountId: 'acct-1',
@@ -371,5 +377,31 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(pause?.isNull).toEqual([])
     expect(assign?.payload).toEqual({ assigned_agent_id: 'agent-7' })
     expect(assign?.isNull).toEqual(['assigned_agent_id'])
+  })
+})
+
+describe('dispatchInboundVoiceToAiReply', () => {
+  const VOICE = {
+    ...ARGS,
+    inboundMessageId: undefined,
+    mediaId: 'media-1',
+    mimeType: 'audio/ogg; codecs=opus',
+    messageRowId: 'row-1',
+    accessToken: 'meta-token',
+  }
+
+  it('asks the customer to type when the provider cannot transcribe', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ provider: 'anthropic' }))
+    await dispatchInboundVoiceToAiReply(VOICE)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: VOICE_FALLBACK_TEXT, aiGenerated: true }),
+    )
+  })
+
+  it('does nothing when auto-reply is off', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ provider: 'anthropic', autoReplyEnabled: false }))
+    await dispatchInboundVoiceToAiReply(VOICE)
+    expect(h.engineSendText).not.toHaveBeenCalled()
   })
 })
